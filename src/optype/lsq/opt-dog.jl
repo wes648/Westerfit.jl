@@ -4,8 +4,8 @@
 normsq(x)::Float64 = sum(abs2, x)
 
 function τdl_calc(Δ, psd, pgn)::Float64
-   ξ = δsd' * (δgn - δsd) / normsq(δgn - δsd)
-   τ = 1 - ξ + √((Δ^2 - normsq(δsd))/normsq(δgn - δsd) + ξ^2)
+   ξ = psd' * (pgn - psd) / normsq(pgn - psd)
+   τ = 1 - ξ + √((Δ^2 - normsq(psd))/normsq(pgn - psd) + ξ^2)
    return τ
 end
 
@@ -24,16 +24,24 @@ function damp_update(D,J)::Diagonal{Float64,Vector{Float64}}
    return D*out
 end
 
-function grad_step(J,g)
+function grad_step(J,D,g)::Vector{Float64}
    #sign here might not be correct shoudld chekc
-   return normsq(g)/normsq(J*g) .* g
+   #return -normsq(g)/normsq(J*g) .* g
+   #return -normsq(J*g)^-1 .* g
+   # gs = D^-1 g
+   # psds = - || gs ||^2 / ||Js gs||^2 gs
+   # psds = - || D^-1 g ||^2 / ||J D^-1 gs||^2 D^-1 g
+   #grad_scal = inv(D)*g
+   #return normsq(grad_scal)/normsq(J*(inv(D)*grad_scal)) .* grad_scal
+   return -normsq(g)/normsq(J*inv(D)*g) .* g
 end
-function hess_prep(H,D,λ)
+function hess_prep(H,D,λ)::Cholesky{Float64, Matrix{Float64}}
    #μ = 1e-8
-   A = Hermitian( H + λ*D^2 )
+   iD = inv(D)
+   A = Hermitian( sand(H,iD) + λ*I(size(H,1)) )
    while !isposdef(A)
       μ *= 10.0
-      A = Hermitian( H + λ*D^2 )
+      A = Hermitian( sand(H,iD) + λ*I(size(H,1)) )
       if μ > 100.0
          @warn "Regularization Parameter exceeded threshold. Hessian is not posdef!
          Program will now crash"
@@ -42,28 +50,38 @@ function hess_prep(H,D,λ)
    end
    return cholesky!(A)
 end
-function hess_step(H,D,grad,λ)
+function hess_step(H,D,grad,λ)::Vector{Float64}
    A = hess_prep(H,D,λ)
-   return ldiv!(A, grad)
+   return ldiv!(A, -grad)
 end
 
 function dogleg_scaled(Ds, J, grad, Hess, Δ,λ)::Vector{Float64}
    D = damp_update(Ds,J)
-   δsd = grad_step(J,grad)
-   if norm(D*δsd) ≥ Δ
-      return (Δ/norm(δsd)) .* δsd
+   grad_scl = inv(D)*grad
+   δgn = hess_step(Hess, D, grad_scl,λ)
+#   @show norm(inv(D)*δgn)
+   if norm(δgn) ≤ Δ
+      printstyled("hess step!\n",color=:cyan)
+      return inv(D) * δgn
    else
-      δgn = hess_step(Hess, D, grad,λ)
-      if norm(D*δgn) ≤ Δ
-         return δgn
-      else
-         τ = τdl_calc(Δ, D*δsd, D*δgn)
+      δsd = grad_step(J,D,grad)
+#      @show norm(inv(D)*δsd)
+      if norm(δsd) > Δ
+         printstyled("grad step!\n",color=:cyan)
+         @show norm((Δ/norm(δsd)) .* δsd)
+         return (Δ/norm(inv(D)*δsd)) .* inv(D)*δsd
+      else # norm(δgn) > Δ && norm(δsd) ≤ Δ
+         τ = τdl_calc(Δ, δsd, δgn)
+#         @show τ
          if τ ≤ 1.0
+            printstyled("dog1 step!\n",color=:cyan)
             δdl = τ*δsd
          else # τ ∈ (1,2]
+            printstyled("dog2 step!\n",color=:cyan)
             δdl = δsd + (τ-1)*(δgn - δsd)
          end # τ if
-         return δdl
+#         @show inv(D)*δdl
+         return inv(D)*δdl
       end # gn if
    end #sd if
 end
@@ -79,11 +97,14 @@ function Δ_update(Δ,p,ρ)
    return Δ
 end
 
-function gain_dl(χ2,nχ2, γ, grad, p, H)
-   denom = (p'*grad + 0.5*sand(H,p))
+# gain_dl(χ2, nχ2, Diagonal(lins.wght)*γ, J, δ, H)
+function gain_dl(χ2,nχ2, γ, J, p, H)
+#   (δ' * -Jt' * omct) + 0.5*sand(Ht,δ)
+   denom = (p' * -J' * γ) + 0.5*sand(H,p)   
    if denom < 0.0
       @warn "FUCK GAIN DENOM NOT POSITIVE"
    end
+#   ρdn = (χ2 - nχ2) / approx
    numer = (χ2 - nχ2)
 #   @show denom
 #   @show numer
@@ -115,7 +136,7 @@ function opt_calc_dl(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines
    println("Intitial wrms = ", wrms)
 
    counter = 0
-   Δ = ctrl.Δlm0;   μlm = ctrl.λlm0
+   Δ = ctrl.Δlm0;   μlm = 0.0 #ctrl.λlm0
    ϵs = [1; ctrl.maxiter; ctrl.goal; 1e-9; 1e-6; 1e-4; 1e-12] #convergence criteria
    # min count, iter, goal, rms change, stepsize, grad, Δ
    converged = false
@@ -124,7 +145,8 @@ function opt_calc_dl(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines
    while !converged
       @show Δ
       λ = μ2λlm(μlm,wrms)
-      δ = dogleg_scaled(Ds, J, J'*γ, H, Δ,λ)
+      δ = dogleg_scaled(Ds, J, J'*Diagonal(lins.wght)*γ, H, Δ,λ)
+#      @show norm(δ)
       θ = !iszero(counter) ? min(round(angle(δ,oδ),digits=3), 0.9999) : 0.0
 
       ℋ = update_prm(ℋ,δ,prjct)
@@ -133,13 +155,14 @@ function opt_calc_dl(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines
       nrms,nwrms = rmscalc(γ, ℋ, prjct, lrjt, nχ2)
       check = □rt(abs(nχ2 - χ2)/χ2)
 
-      ρ = gain_dl(χ2, nχ2, γ, J'*γ, δ, H)
+      ρ = gain_dl(χ2, nχ2, Diagonal(lins.wght)*γ, J, δ, H)
+      ρ = (χ2 - nχ2) / taylor_approx(δ,γ,J,H, [0],[0])
 #      @show ρ
 #      @show nχ2
 #      @show χ2
       Δ = Δ_update(Δ,δ,ρ)
 
-      if step_accepter(ctrl, ρ, wrms, χ2, nχ2, lχ2)
+      if (wrms - nwrms) > 0.0 #step_accepter(ctrl, ρ, wrms, χ2, nχ2, lχ2)
          # good step!
          counter += 1
          lχ2 = min(nχ2, lχ2)

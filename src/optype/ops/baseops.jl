@@ -187,50 +187,45 @@ function Et(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{Float64, Int}
 end
 
 function Pt(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{Float64, Int}
-   if iszero(ψ.σ)
-      out = map(x -> abs(x)^p, ψ.ms)
-      if iseven(p)
-         out = sparse(1:ψ.l, 1:ψ.l, out)
-      else isodd(p)
-         out = sparse(1:ψ.l, ψ.l:-1:1, out)
-      end
-   else
+   #if iszero(ψ.σ)
+   #   out = map(x -> abs(x)^p, ψ.ms)
+   #   if iseven(p)
+   #      out = sparse(1:ψ.l, 1:ψ.l, out)
+   #   else isodd(p)
+   #      out = sparse(1:ψ.l, ψ.l:-1:1, out)
+   #   end
+   #else
       out = sparse(1:ψ.l, 1:ψ.l, ψ.ms .^p)
-   end
+   #end
    return out
 end
 
 function cost(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{Float64, Int}
    p = floor(Int, p/(ψ.nf * (1+iseven(ψ.nf)) ))
    out = spdiagm(p=>fill(0.5,ψ.l-p),-p=>fill(0.5,ψ.l-p))
-   if iszero(ψ.σ)
-      out = dropzeros!(sand(out, ul(ψ.l)))
-   end
+   #if iszero(ψ.σ)
+   #   out = dropzeros!(sand(out, ul(ψ.l)))
+   #end
    return out
 end
 function vnct(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{Float64, Int}
    p = floor(Int, p/(ψ.nf * (1+iseven(ψ.nf)) ))
    out = spdiagm(0=>fill(0.5,ψ.l),p=>fill(-0.25,ψ.l-p),-p=>fill(-0.25,ψ.l-p))
-   if iszero(ψ.σ)
-      out = dropzeros!(sand(out, ul(ψ.l)))
-   end
+   #if iszero(ψ.σ)
+   #   out = dropzeros!(sand(out, ul(ψ.l)))
+   #end
    return out
 end
 function ecost(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{Float64, Int}
-   p = floor(Int, p/(ψ.nf * (1+iseven(ψ.nf)) ))
-   out = spdiagm(0=>fill(1.0,ψ.l),p=>fill(-0.5,ψ.l-p),-p=>fill(-0.5,ψ.l-p))
-   if iszero(ψ.σ)
-      out = dropzeros!(sand(out, ul(ψ.l)))
-   end
-   return out
+   return 2.0 .* vnct(ψ,p,tid)
 end
 
 function sint(ψ::TPsi,p::Int,tid::Int)::SparseMatrixCSC{ComplexF64, Int}
    p = floor(Int, p/(ψ.nf * (1+iseven(ψ.nf)) ))
    out = spdiagm(p=>fill(0.5im,ψ.l-p),-p=>fill(-0.5im,ψ.l-p))
-   if iszero(ψ.σ)
-      out = dropzeros!(sand(out, ul(ψ.l)))
-   end
+   #if iszero(ψ.σ)
+   #   out = dropzeros!(sand(out, ul(ψ.l)))
+   #end
    return out
 end
 

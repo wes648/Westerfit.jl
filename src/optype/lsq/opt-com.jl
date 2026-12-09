@@ -167,7 +167,7 @@ function conv_tr(ϵs::Vector{Float64},iters::Int,wrms::Float64,check::Float64, �
    if Δ ≤ ϵs[7]
       @show Δ
       println("Alas, the trust region has become too restrictive")
-      count[6] = 1 + length(ϵ)
+      count[6] = 1 + length(ϵs)
    end
    return (sum(count) ≥ ϵs[1] ? true : false), count
 end

@@ -51,6 +51,18 @@ update S = d²E_i/dxdy - d²E_j/dxdy
 update H = -sum(x->S[:,:,x]*W[x,x]*γ[x],eachindex(γ)) + J'WJ
 update δ = (H + λ*Diagonal(H))⁻¹ Jᵀ W γ
 update β .+= δ .* scales[perm]
+
+
+
+Hello my divine madness! I would like to redefine my derivatives!
+γ_n = (k - E_i + E_j)/σ_n
+χ² = 1/2 γᵀ γ
+
+J_n,x = d r_n / dx =  -1/σₙ (dEᵢ/dx - dEⱼ/dx)
+∇χ² = Jᵀ γ
+∇χ²_x = ∑_n -(k - E_i + E_j)(dE_i/dx - dE_j/dx)/ σ_n²
+d²χ²ₙ/dxdy = ((-d²Eᵢ/dxdy + d²Eⱼ/dxdy)(k - Eᵢ + Eⱼ) + (dEᵢ/dx - dEⱼ/dx)(dEᵢ/dy - dEⱼ/dy)) / σₙ²
+           = γₙ/σₙ² d²γₙ/dxdy + JₙxJₙy /σₙ²
 """
 
 nfit_count(ℋ::Vector{Term})::Int = sum(map(x->!iszero(x.scl), ℋ))
@@ -147,10 +159,10 @@ function dE2dfconv!(flag::Bool,Jf,Hf, Je,He, W,γ, linds)
       dest = findall(x->x==σ, linds[:,3])
       uσl = linds[dest, 2]
       lσl = linds[findall(x->x==σ, linds[:,6]), 5]
-      Jf[dest,:] .= (Je[uσl, σ+1, :] .- Je[lσl, σ+1, :]) .* W[dest]
+      Jf[dest,:] .= -(Je[uσl, σ+1, :] .- Je[lσl, σ+1, :]) .* W[dest]
       if flag
          S = He[:,:,uσl,σ+1] .- He[:,:,lσl,σ+1]
-         Hf .+= sum(x->S[:,:,x] * W[dest[x]] * γ[dest[x]], eachindex(γ[dest]))
+         Hf .+= sum(x->S[:,:,x] * W[dest[x]].^2 * γ[dest[x]], eachindex(γ[dest]))
       end
    end
    Hf .+= Jf' * Jf

@@ -12,7 +12,7 @@ function enact(val::Float64,O::Op,ψ::Psi,wvs::Eigs,UR::SparseMatrixCSC{Float64,
    @inbounds for i ∈ eachindex(O.rf)
       out *= eval_rop(O.rf[i],ψ.R)
    end
-   out = sand(out,UR)
+   #out = sand(out,UR)
    if !iszero(length(O.tf))#!isnothing(O.tf)
       if !isnothing(wvs.ttp) 
          tpart = sparse(I, size(wvs.ttp.vecs,1), size(wvs.ttp.vecs,1))
@@ -93,7 +93,6 @@ function one_topproc(wvs::Eigs,ops,ϕ::TPsi,topid::Int,σid::Int,dmc::Int)::Eigs
 #   offset = hccount + 4*length(wvs.top)
 # initialize Hamiltonian with size 2mc+1 x 2mc+1
    Hmat = spzeros(dmc,dmc)
-   #Hmat = htor2_hc(0.5 .*prms[hccount+4*(topid-1)+1:hccount+4*topid+1], ϕ)
    for i ∈ eachindex(ops)
       op = ops[i]
       if (op.stg == stage)&&(op.ops[1].tf[1].q == topid)
@@ -125,7 +124,8 @@ end
 function stage_ttproc(wvs::Eigs,ops::Vector{Term},
             ψ::TTPsi,σind::Int,ctrl::Controls)::Eigs
    stage = 1
-   l = length(wvs.ttp.vals[:,σind])
+   #l = length(wvs.ttp.vals[:,σind])
+   l = size(wvs.ttp.vals,1)
    if isnothing(wvs.top)
       Hmat = spzeros(size(wvs.ttp.vecs,1),size(wvs.ttp.vecs,1))
    else

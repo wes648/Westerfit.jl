@@ -9,6 +9,7 @@ import Printf: @sprintf
 import PhysicalConstants.CODATA2022: c_0, k_B, h
 using SparseArrays
 using TOML
+#using ToStruct
 #@static if Sys.iswindows()
 #@static if true
 using WignerSymbols
@@ -36,8 +37,9 @@ include("@__DIR__/../ntop.jl")
 include("@__DIR__/../transitions.jl")
 include("@__DIR__/../lsq/opt-com.jl")
 include("@__DIR__/../lsq/optimizer.jl")
-#include("@__DIR__/../lsq/opt-dog.jl")
+include("@__DIR__/../lsq/opt-dog.jl")
 include("@__DIR__/../derivs.jl")
+#include("@__DIR__/../asd.jl")
 
 include("@__DIR__/../ops/baseops.jl")
 include("@__DIR__/../ops/dipoles.jl")
@@ -71,27 +73,27 @@ function westersim(molnam::String, ctrl::Controls, μs::Vector{Mu}, wvs::Eigs)
    writefreqs(molnam,ctrl,frqs,inds)
    return inds, frqs
 end
-function westerfit(molnam::String, info, ctrl::Controls, ℋ::Vector{Term}, μs=nothing)
+function westerfit(molnam::String, info, ctrl::Controls, ℋ::Vector{Term}, μs=nothing,asd=nothing)
    iterativecopier(molnam)
    lins, qns = linereader(ctrl, molnam)
 #   jmax_bac = ctrl.Jmax
 #   setproperty!(ctrl,:Jmax, maximum(qns[:,[1;4]]) )
    LM = true
    if LM
-      ℋ, omc, χ2, cfrqs = opt_calc(molnam, ctrl, ℋ, lins)
+      ℋ, omc, χ2, cfrqs, wvs = opt_calc(molnam, ctrl, ℋ, lins)
    else
-      ℋ, omc, χ2, cfrqs = opt_calc_dl(molnam, ctrl, ℋ, lins)
+      ℋ, omc, χ2, cfrqs, wvs = opt_calc_dl(molnam, ctrl, ℋ, lins)
    end
    rms, wrms = rmscalc(omc, ℋ, [0],[0], χ2)
 
    if ctrl.overwrite
       io = open(molnam*".toml", "w")
-         inp_print(io,molnam,info,rms,wrms,size(omc,1), ctrl,ℋ,μs)
+         inp_print(io,molnam,info,rms,wrms,size(omc,1), ctrl,ℋ,μs)#,asd)
       close(io)
    end
    reswritter(molnam, qns, lins, omc, cfrqs)
 #   setproperty!(ctrl,:Jmax, jmax_bac)
-   return ℋ
+   return ℋ, omc, wvs
 end
 
 function westermain()
@@ -100,7 +102,7 @@ function westermain()
    @time info, ctrl, ℋ, μs = inp_reader(molnam)
    if occursin("F", ctrl.RUNmode)
       println("westerfit!")
-      @time wvs = westerfit(molnam, info, ctrl, ℋ, μs)
+      @time ℋ, omc, wvs  = westerfit(molnam, info, ctrl, ℋ, μs)
    end # F
    if occursin("E", ctrl.RUNmode)||occursin("S", ctrl.RUNmode)
       @time wvs = westereng(molnam, ctrl, ℋ)
@@ -108,6 +110,10 @@ function westermain()
          @time westersim(molnam, ctrl, μs, wvs)
       end # S
    end # E / S
+#   if occursin("A", ctrl.RUNmode)
+#      lins, = linereader(ctrl, molnam)
+#      asd_main(ctrl, lins, wvs,omc, asd)
+#   end
    return wvs
 end
 

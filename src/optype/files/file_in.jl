@@ -10,55 +10,57 @@ function inp_reader(molnam::String)
    @time "contrl read" ctrl = controls_in(inp["controls"])
    @time "hamilt read" H = ops_in(inp["hamiltonian"])
    @time "dipole read" μs = mus_in(inp["intensity"])
+#   asd = inp["asd"]
    return inp["info"], ctrl, H, μs
 end
 
-function ctrl_sanity(ctrl::Controls)::Controls
-   if length(ctrl.NFOLD) > 1
+function ctrl_sanity(ctrl::Dict)::Dict
+   if length(ctrl["NFOLD"]) > 1
       @info "It appears you are using the n-top mode of westerfit.
       By doing so, you agree to not complain about the runtime to Julia (fka Wes).
       The matrices are very large & she's already losing sleep about it"
    end
-   if iszero(ctrl.stages)
+   if iszero(ctrl["stages"])
       println("You must define the number of stages")
       exit()
    end
-   if iszero(length(ctrl.NFOLD))||(isone(length(ctrl.NFOLD))&&iszero(ctrl.NFOLD[1]))
+   if iszero(length(ctrl["NFOLD"]))||(isone(length(ctrl["NFOLD"]))&&iszero(ctrl["NFOLD"][1]))
       printstyled("Suppressing torsional behavior\n",color=:red)
-      setproperty!(ctrl, :mcalc, 0)
-      setproperty!(ctrl, :vtcalc, 0)
-      setproperty!(ctrl, :vtmax, 0)
-      setproperty!(ctrl, :stages, 1)
-      setproperty!(ctrl, :NFOLD, zeros(0))
+      ctrl["mcalc"] = 0
+      ctrl["vtcalc"] = 0
+      ctrl["vtmax"] = 0
+      ctrl["stages"] = 1
+      ctrl["NFOLD"] = zeros(0)
    end
-   if isodd(2*ctrl.S)&&iseven(2*ctrl.Jmax)
+   if isodd(2*ctrl["S"])&&iseven(2*ctrl["Jmax"])
       println("Jmax must be half integer for half interger S. Adding 1/2")
-      setproperty!(ctrl, :Jmax, ctrl.Jmax + 0.5)
-   elseif iseven(2*ctrl.S)&&isodd(2*ctrl.Jmax)
+      ctrl["Jmax"] += 0.5
+   elseif iseven(2*ctrl["S"])&&isodd(2*ctrl["Jmax"])
       println("Jmax must be integer for interger S. Adding 1/2")
-      setproperty!(ctrl, :Jmax, ctrl.Jmax + 0.5)
+      ctrl["Jmax"] += 0.5
    end
-   if isone(ctrl.stages) && length(ctrl.NFOLD) > 1
+   if isone(ctrl["stages"]) && length(ctrl["NFOLD"]) > 1
       @warn "Single stage diagonalization is not implemented for multiple tops.
       The assignment process is non-sensical & the diagonalization times are unpleasant.
       One day I may try to implement this but I don't presently want to.
       This code will now terminate. Sorry"
       exit()
    end
-   if ctrl.stages==3 && isone(length(ctrl.NFOLD))
+   if ctrl["stages"]==3 && isone(length(ctrl["NFOLD"]))
       @info "3 stage diagonalization is not compatible with 1 top mode.
       decreasing to 2 stages"
-      setproperty!(ctrl, :stages, 2)
+      ctrl["stages"] = 2
    end
-   setproperty!(ctrl, :assign, lowercase(ctrl.assign))
+   ctrl["assign"] = lowercase(ctrl["assign"])
    return ctrl
 end
 function controls_in(inp::Dict{String,Any})::Controls
+   ctrl_sanity(inp)
    ctrl = Controls()
    for f ∈ eachindex(inp)
       setproperty!(ctrl, Symbol(f), inp[f])
    end
-   return ctrl_sanity(ctrl)
+   return ctrl
 end
 
 function unit_dict()::Dict{String,Function}
@@ -164,7 +166,7 @@ function ops_in(inp::Dict{String,Any})::Vector{Term}
       if (typeof(vec[1]) == String)||typeof(vec[1]) == Vector{String}
          ops = op_parse(vec[1], prm_parse(vec[2]))
          H[ln] = Term(i, # name
-            units[ vec[3] ](vec[2][1] ),
+            units[ vec[3] ](vec[2][1] ), # parameter
             ops, # operators
             vec[4], # scale
             vec[5], # stage

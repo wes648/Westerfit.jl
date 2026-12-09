@@ -1,0 +1,35 @@
+#!/bin/bash
+
+sed -i 's/(/ /g' meac.lne
+sed -i 's/)/ /g' meac.lne
+sed -i 's/-/ /g' meac.lne
+sed -i 's/+/ /g' meac.lne
+sed -i 's/A / 0/g' meac.lne
+sed -i 's/E2/ 1/g' meac.lne
+sed -i 's/E4/ 2/g' meac.lne
+sed -i 's/E1/ 3/g' meac.lne
+sed -i 's/E3/ 4/g' meac.lne
+
+julia -e "
+  using DelimitedFiles;
+  file = readdlm(\"meac.lne\")
+  l = size(file,1)
+  out = zeros(l,14)
+  out[:,1] = file[:,2]
+  out[:,2] = file[:,2]
+  out[:,3] = file[:,3]
+  out[:,4] = file[:,4]
+  out[:,5] .= 0
+  out[:,6] = file[:,end]
+  
+  out[:, 7] = file[:,6]
+  out[:, 8] = file[:,6]
+  out[:, 9] = file[:,7]
+  out[:,10] = file[:,8]
+  out[:,11] .= 0
+  out[:,12] = file[:,end]
+
+  out[:,13] = file[:,11]
+  out[:,14] .= 0.0005
+  writedlm(\"meac.lne\",out,',')
+"

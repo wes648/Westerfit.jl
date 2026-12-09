@@ -1,12 +1,19 @@
 Please note this readme is for the up coming update for the version of westerfit with reworked guts & inputs.
 
 # westerfit
-A new program for the simulating and fitting of molecular rotational spectra for $C_s$ molecules with one internal rotor and one spin source.
-The westerfit package has been developed & is maintained by J.H. "Wes" Westerfield and Sophie E. Worthingon-Krisch.
+Welcome to ``westerfit v2``!
+This is a [JuliaLang](https://julialang.org/) program is for simulation and fitting of molecular rotational spectra of molecules with an indefinite number of internal rotors all of arbitrary symmetry fold and up to one spin source.
+If installed via JuliaLang's package manager, it is restricted to $C_s$ but a $C_1$ mode is available if installed locally.
 
-The paper is available [here](https://doi.org/10.1016/j.jms.2024.111928) and the pre-print is available [here](https://dx.doi.org/10.2139/ssrn.4807560).
+This new version is almost a full re-write of v1, essentially only recycling the old file handling functions.
+The new paper will be written once testing is complete.
+The westerfit package has been developed & is maintained by Julia "Wes" Westerfield and Sophie E. Worthingon-Krisch and distributed with a GNU 3.0 License.
 
 Please feel free to direct any questions about the program to westerfit@proton.me
+
+Since the program was written by Julia in Julia, the term JuliaLang will refer to the language and Julia the lunatic that made this program.
+Julia did NOT make JuliaLang.
+She just named herself after it because she enjoys using it so much.
 
 # Quickstart
 
@@ -17,6 +24,7 @@ The key file types are listed below and should all be proceeded by a shared name
 - Inputs:
    - molnam.toml : Input file. .toml is used instead of .inp to take advantage of syntax highlighting
    - molnam.lne : Line list file
+
 - Outputs:
    - molnam.out : Fit summary
    - molnam.res : Delimited residuals file
@@ -35,8 +43,6 @@ Lastly, the \[intensities\] section defines the dipole operators.
 
 ### Control Settings
 Below are control settings, their meanings, and default values::Type
-
-**apology** (true::Bool): Prints a sincere if awkward apology for the name of the program
 
 **RUNmode** (ESF::String): Dictates how the program is run by finding characters in string. 
 E calculates & prints energy levels, S calculates & prints transitions, and F performs the optimization. 
@@ -73,7 +79,7 @@ BELGI uses 10 for the first stage and the equivalent of 4 for the second stage.
 
 **vtcalc** (8::Int): Determines the number of torsional states perserved after diagonalization.
 This is not used for 1 stage mode.
-A total of vtcalc+1 torsional stages are used for the torsion-rotation stage for both 2 and 3 stages mode.
+A total of ``length(NFOLD)*vtcalc+1``` torsional stages are used for the torsion-rotation stage for both 2 and 3 stages mode.
 In the 3 stage mode, vtcalc+1 torsional stages are taken from each indivudal top to build a (vtcalc+1)^(no. of rotors) sized top-top matrix.
 
 **vtmax** (0::Int): Largest torsional state output by the code.
@@ -89,15 +95,29 @@ Best to keep with just ground state for now. vtmax=1 is necessary for 2-fold rot
 **TK** (8.0::Float64): Temperature of the simulation in Kelvin
 
 **λlm0** (0.0001::Float64): Scale-factor used to determine the inital Levenberg-Marquardt Parameter. 
-This gets multiplied by a function of the rms to determine the LBMQ Parameter used in a given step.
+This gets multiplied by a function of the rms to determine the LBMQ Parameter used in a given step so it technically isn't the tru LM parameter.
 
-**turducken** (1::Int): Number of Levenberg-Marquardt steps calculated on single step before recalculated the Jacobian. 
-Doesn't seem worth it given the current performance of the Jacobian but can give an occasional performance boost
+**Δlm0** (100.0::Float64): Default size of the trust region. Used for step restriction on particularly large steps.
+<!--**turducken** (1::Int): Number of Levenberg-Marquardt steps calculated on single step before recalculated the Jacobian. 
+Doesn't seem worth it given the current performance of the Jacobian but can give an occasional performance boost -->
 
-**goal** (1.0::Float64): The value of the weighted RMS that terminates the fit. Intended to prevent fitting past the experimental resolution.
+**trueHess** (true::Bool): Whether or not to use the analytic second derivatives in the optimizer's Hessian or just the $J^TJ$ approximation.
+
+**maxiter** (60::Int): Maximum number of iterations for the fitter
+
+**BOLD** (0::Int): Controls bold step acceptance. 0 disables. Be careful setting this above 2.
+
+**overwrite** (true::Bool): Whether or not the input file should be overwritten with new parameter values.
+Note that this will alphabetize the the operators based on their name string.
+It's this or scrambling the order every time due to how the JuliaLang TOML package works.
+Hopefully this [Pull Request](https://github.com/JuliaLang/julia/pull/62691) gets merged into JuliaLang soon.
+
+**goal** (1.0::Float64): The value of the weighted RMS that terminates the fit.
+Intended to prevent fitting past the experimental resolution.
 
 **assign** (ram36::String): Determines how the quantum numbers are assigned after diagonalization.
 Currently only **ram36** works but others may get (re-)implemented later.
+A **belgi** version is under development and **eeo** will be ported over eventually**.
 <!-- The default, **expect**, uses the expectation values of $m$ & then $N$ followed by an energetic sorting to assign $K$. 
 **RAM36** uses the contributions of different blocks of the eigenvectors to provide a spin-expanded version of the assigner in RAM36. 
 **expectk** is similar to expect but uses the expectation values of $K$ as well and doesn't seem to work. 

@@ -84,7 +84,7 @@ function inp_ham_print(io,ℋ)
    println(io, "#Nam = [Func, val, unit, scale, stage]")
    println(io, "# α β γ δ Δ ϵ η λ Λ μ ϕ Φ σ ω")
    for i ∈ sortperm(getproperty.(ℋ, :nam))
-      println(io, "\"", ℋ[i].nam, "\" = [",op2strng(ℋ[i].ops),", ",
+      println(io, rpad("\""*ℋ[i].nam*"\"",12), "= [",op2strng(ℋ[i].ops),", ",
          val2strng(ℋ[i], udict),", \"", ℋ[i].unit,"\", ", ℋ[i].scl,", ", ℋ[i].stg,"]")
    end
 end
@@ -100,10 +100,18 @@ function inp_mu_print(io,μs)
    end
 end
 
+function inp_asd_print(io,asd)
+   println(io, "\n[asd]")
+   if asd != nothing
+      TOML.print(io,asd)
+   end   
+end
+
 function inp_print(io,molnam::String,info::Dict,rms::Float64,wrms::Float64,numlin::Int,
-                     ctrl::Controls,ℋ::Vector{Term},μs)
+                     ctrl::Controls,ℋ::Vector{Term},μs)#,asd)
    inp_info_print(io,molnam,info,rms,wrms,numlin)
    inp_ctrl_print(io,ctrl)
    inp_ham_print(io,ℋ)
    inp_mu_print(io,μs)
+   #inp_asd_print(io,asd)
 end
