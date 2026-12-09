@@ -165,16 +165,9 @@ mutable struct Eigs
          lm = rsd*(dgen(ctrl.mcalc)^length(ctrl.NFOLD))
          lv = rscount*(ctrl.vtmax + 1) 
          return new( nothing, nothing, SubEigs(lv,lm,σs) )
-#      elseif isone(length(ctrl.NFOLD)) && ctrl.stages > 1
-#         lm = dgen(ctrl.mcalc)
-#         li = (ctrl.vtcalc + 1)
-#         lv = rscount*(ctrl.vtmax + 1)
-#         return new([ SubEigs(li,lm,σs) ],
-#                    nothing,
-#                    SubEigs(lv, rsd*li, σs) )
       elseif ctrl.stages==2
          l1 = (dgen(ctrl.mcalc)^length(ctrl.NFOLD))
-         l2 = (ctrl.vtcalc + 1)*length(ctrl.NFOLD)
+         l2 = (2*ctrl.vtcalc + 1)*length(ctrl.NFOLD)
          l3 = rscount*(ctrl.vtmax + 1)
          return new(nothing,
                     SubEigs(l2,l1,σs),

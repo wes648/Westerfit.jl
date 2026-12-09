@@ -81,14 +81,14 @@ end
 
 function accept_print(counter,wrms,rms,δ,ℋ,prjct,θ,ρ)
    printstyled(" accepted step: ", lpad(counter,4), color=:green)
-   println(" wrms = ", lpad(round(wrms, digits=5),5), ", rms = ", lpad(round(rms,digits=5),3))         
+   println(" wrms = ", lpad(round(wrms, digits=5),5), ", rms (MHz) = ", lpad(round(rms,digits=5),3))         
    println("ρ = ", lpad(round(ρ,digits=5),3),
       ", ‖δ‖ = ", lpad(round(stepsizechecker(δ,ℋ,prjct), digits=5),3),
       ", θ = ", lpad(round(θ,digits=5),3))
 end
 function reject_print(counter,wrms,rms,δ,ℋ,prjct,θ,ρ)
    printstyled(" rejected step: ", lpad("",4), color=:red)
-   println("wrms = ", lpad(round(wrms, digits=5),5), ", rms = ", lpad(round(rms,digits=5),3))
+   println("wrms = ", lpad(round(wrms, digits=5),5), ", rms (MHz) = ", lpad(round(rms,digits=5),3))
    println("ρ = ", lpad(round(ρ,digits=5),3),#"χ2 = ",lpad(round(χ2, digits=5),5),", "
       ", ‖δ‖ = ", lpad(round(stepsizechecker(δ,ℋ,prjct), digits=5),3), 
       ", θ = ", lpad(round(θ,digits=5),3))
