@@ -79,8 +79,15 @@ BELGI uses 10 for the first stage and the equivalent of 4 for the second stage.
 
 **vtcalc** (8::Int): Determines the number of torsional states perserved after diagonalization.
 This is not used for 1 stage mode.
-A total of ``length(NFOLD)*vtcalc+1``` torsional stages are used for the torsion-rotation stage for both 2 and 3 stages mode.
+A total of ``length(NFOLD)*(vtcalc+1)`` torsional stages are used for the torsion-rotation stage for both 2 and 3 stages mode.
 In the 3 stage mode, vtcalc+1 torsional stages are taken from each indivudal top to build a (vtcalc+1)^(no. of rotors) sized top-top matrix.
+Note that BELGI-Cs-2TOPS uses ``2(2*vtcalc+1)`` number of stages. I prefer to use the $$2x+1$$ structure for basis sets involving negative quantum numbers and the $$x+1$$ for ones that are only natural numbers thus the difference.
+So when BELGI-Cs-2TOPS uses vtcalc (ktronc) of 10, westerfit should use 20 to match the results.
+
+**ktronc** (8::Int): Also determines the number of torsional states perserved after diagonalization.
+This is not used for 1 or 2 stage mode.
+For each top, ``(vttrunc+1)`` states are perserved from the 1 top diagonalization stage.
+``(vttrunc+1)^length(NFOLD)`` is used to as the basis size for the top-top stage.
 
 **vtmax** (0::Int): Largest torsional state output by the code.
 I *think* this also impacts what torsional states are used in the fitter.

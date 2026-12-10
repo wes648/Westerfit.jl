@@ -52,6 +52,12 @@ function ctrl_sanity(ctrl::Dict)::Dict
       ctrl["stages"] = 2
    end
    ctrl["assign"] = lowercase(ctrl["assign"])
+   if ctrl["assign"]=="energ"
+      @info "You have requested the energy based assigner. 
+      DO NOT DRAW CONCLUSIONS FROM THE QN ASSIGNMENTS.
+      They are purely artifacts of the code process. They will be self-consistent but meaningless
+      I repeat: DO NOT DRAW CONCLUSIONS FROM THE QN ASSIGNMENTS"
+   end
    return ctrl
 end
 function controls_in(inp::Dict{String,Any})::Controls

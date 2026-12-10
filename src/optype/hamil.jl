@@ -90,7 +90,6 @@ end
 #processing 1 top hamiltonians
 function one_topproc(wvs::Eigs,ops,ϕ::TPsi,topid::Int,σid::Int,dmc::Int)::Eigs
    stage = 2#
-#   offset = hccount + 4*length(wvs.top)
 # initialize Hamiltonian with size 2mc+1 x 2mc+1
    Hmat = spzeros(dmc,dmc)
    for i ∈ eachindex(ops)
@@ -98,8 +97,7 @@ function one_topproc(wvs::Eigs,ops,ϕ::TPsi,topid::Int,σid::Int,dmc::Int)::Eigs
       if (op.stg == stage)&&(op.ops[1].tf[1].q == topid)
          #ϕ = ψ.tps[op.tf[1].q]
          Hmat += enact_1t(op, ϕ)
-      #elseif (op.stg < 0)&&(op.tf[1].q == topid)&&(ops[i + op.stg].stg == stage)
-      #   Hmat += enact_1t(op, ϕ, prms[i + offset]*prms[i + op.stg + offset])
+#      elseif (op.stg == stage)&&(op.ops[1].tf[1].q == topid) adjust to see if topid exists in system
       else
       end # stage if
    end # ops loop
@@ -131,14 +129,15 @@ function stage_ttproc(wvs::Eigs,ops::Vector{Term},
    else
       Hmat = 0.5 * wvs.top[1].vals[:,σ2ind(ψ,1)] 
       for i ∈ 2:length(ctrl.NFOLD)
-         Hmat = kron(Hmat, ones(l) ) + 
-                kron( fill(0.5, l^(i-1)), wvs.top[i].vals[:,σ2ind(ψ,i)]) 
+         Hmat = vec(Hmat .+  0.5*wvs.top[i].vals[:,σ2ind(ψ,i)]') 
       end
+      #Hmat = Diagonal(Hmat)
       #@show Hmat
-      Hmat = spdiagm(Hmat)
+      Hmat = spdiagm(0=>Hmat)
    end
    for i ∈ eachindex(ops)
       if ttstage_check(ops[i].stg,stage,ctrl.stages)
+#         @show size(enact_tt(ops[i],ψ,wvs))
          Hmat += enact_tt(ops[i],ψ,wvs)
       #elseif ops[i].stg < 0 && ttstage_check(ops[i + ops[i].stg].stg,stage,ctrl.stages)
       #   Hmat += enact_tt(ops[i],ψ,wvs,prms[i + offset]*prms[i + op.stg + offset])
@@ -197,11 +196,13 @@ function stageproc0(ctrl,stage::Int,wvs::Eigs,ops,ψ,σid)::Eigs
       perm = reshape(collect(1:ψ.R.lng).+ ψ.R.lng*(sortperm(by=abs,ψ.T.tps[1].ms) .-1)', ψ.R.lng*ψ.T.l)
       vecs .= vecs[perm,:]
    end
-      
-   if ctrl.assign=="belgi"||ctrl.assign=="BELGI"
+   
+   if ctrl.assign="ram36"
+      perm = ram36_2stg_assign(vecs,ψ.R.J,ψ.R.S, ctrl.vtcalc, ctrl.vtmax)
+   elseif ctrl.assign=="belgi"||ctrl.assign=="BELGI"
       perm = belgi_2stg_assign(vecs,ψ.R.J,ψ.R.S, ctrl.vtcalc, ctrl.vtmax)
    else
-      perm = ram36_2stg_assign(vecs,ψ.R.J,ψ.R.S, ctrl.vtcalc, ctrl.vtmax)
+      perm = 1:Int(dgen(ψ.R.J*dgen(ψ.R.S)))*(ctrl.vtmax+1)
    end
    vldst = jinds(ψ.R.J, ψ.R.S, ctrl.vtmax+1) 
    vcdst = jinds(ψ.R.J, ψ.R.S, ctrl.vtcalc+1)
@@ -233,7 +234,7 @@ function H_calc(ctrl::Controls,wvs::Eigs,ops,jsσs::Matrix{Int})::Eigs
          wvs = stage_ttproc(wvs,ops,ψ,i,ctrl)
          #@show wvs.ttp.vals
       end
-#      println("top-top stage done!")
+      #println("top-top stage done!")
    end
 #   Threads.@threads for i ∈ 1:size(jsσs,1)
    for i ∈ 1:size(jsσs,1)

@@ -10,6 +10,7 @@
    Jmax::Float64 = 0.0 # maximum J value
    mcalc::Int = 10 # maximum |m| value for free rotor basis, basis size will be 2mmax+1
    vtcalc::Int = 8 # maximum vt state output by second diag stage & to be used in third. basis size will be vtmax+1
+   ktronc::Int = 8
    vtmax::Int = 0 # maximum vt state output by final diagonalization stage. basis size will be vtmax+1
    frq_rng::Vector{Float64} = [0.2; 40.0]
    TK::Float64 = 8. # temperature in Kelvin to be used in simulation
@@ -167,14 +168,14 @@ mutable struct Eigs
          return new( nothing, nothing, SubEigs(lv,lm,σs) )
       elseif ctrl.stages==2
          l1 = (dgen(ctrl.mcalc)^length(ctrl.NFOLD))
-         l2 = (2*ctrl.vtcalc + 1)*length(ctrl.NFOLD)
+         l2 = (ctrl.vtcalc + 1)*length(ctrl.NFOLD)
          l3 = rscount*(ctrl.vtmax + 1)
          return new(nothing,
                     SubEigs(l2,l1,σs),
                     SubEigs(l3,rsd*l2,σs) )
       elseif ctrl.stages==3
          l1 =  dgen(ctrl.mcalc)
-         l2 = (ctrl.vtcalc + 1)
+         l2 = (ctrl.ktronc + 1)
          l3 = (ctrl.vtcalc + 1)*length(ctrl.NFOLD)
          l4 = rscount*(ctrl.vtmax + 1)
          return new([SubEigs(l2,l1,nth_σcount(ctrl.NFOLD[i],i)) for i ∈ 1:length(ctrl.NFOLD)],
