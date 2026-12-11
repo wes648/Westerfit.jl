@@ -114,7 +114,9 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
       if GEO
          #dderiv = sum(J * δ * δ' * J',dims=2)
          A, = hess_trunc(H,λ, prjct)
-         δ2 = -0.5 .* (A \ (J' * Diagonal(lins.wght) * sum(J * δ * δ' * J',dims=2)[:]))
+         dderiv = sum(J * δ * δ' * J',dims=2)[:]
+         dderiv = J' * Diagonal(lins.wght) * dderiv
+         δ2 = -0.5 .* (A \ dderiv)
          if abs(norm(δ2)/norm(δ)) > 0.5
             δ2 .*= 0.25*abs(norm(δ)/norm(δ2))
          end

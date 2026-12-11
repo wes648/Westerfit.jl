@@ -197,9 +197,9 @@ function stageproc0(ctrl,stage::Int,wvs::Eigs,ops,ψ,σid)::Eigs
       vecs .= vecs[perm,:]
    end
    
-   if ctrl.assign="ram36"
+   if ctrl.assign=="ram36"
       perm = ram36_2stg_assign(vecs,ψ.R.J,ψ.R.S, ctrl.vtcalc, ctrl.vtmax)
-   elseif ctrl.assign=="belgi"||ctrl.assign=="BELGI"
+   elseif ctrl.assign=="belgi"
       perm = belgi_2stg_assign(vecs,ψ.R.J,ψ.R.S, ctrl.vtcalc, ctrl.vtmax)
    else
       perm = 1:Int(dgen(ψ.R.J*dgen(ψ.R.S)))*(ctrl.vtmax+1)

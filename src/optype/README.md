@@ -115,7 +115,7 @@ Doesn't seem worth it given the current performance of the Jacobian but can give
 **BOLD** (0::Int): Controls bold step acceptance. 0 disables. Be careful setting this above 2.
 
 **overwrite** (true::Bool): Whether or not the input file should be overwritten with new parameter values.
-Note that this will alphabetize the the operators based on their name string.
+Note that this will alphabetize theoperators based on their name string.
 It's this or scrambling the order every time due to how the JuliaLang TOML package works.
 Hopefully this [Pull Request](https://github.com/JuliaLang/julia/pull/62691) gets merged into JuliaLang soon.
 
@@ -124,7 +124,7 @@ Intended to prevent fitting past the experimental resolution.
 
 **assign** (ram36::String): Determines how the quantum numbers are assigned after diagonalization.
 Currently only **ram36** works but others may get (re-)implemented later.
-A **belgi** version is under development and **eeo** will be ported over eventually**.
+A **belgi** version is under development and **eeo** will be ported over eventually.
 <!-- The default, **expect**, uses the expectation values of $m$ & then $N$ followed by an energetic sorting to assign $K$. 
 **RAM36** uses the contributions of different blocks of the eigenvectors to provide a spin-expanded version of the assigner in RAM36. 
 **expectk** is similar to expect but uses the expectation values of $K$ as well and doesn't seem to work. 
@@ -183,23 +183,25 @@ The table below shows how the scale values in the 2nd order section are actually
 ### Hamiltonian
 These are manual coded in operators that are implemented as the anti-commutator of what the user codes in.
 Each line must be in the structure of: <br>
-N = [op, val, unit, scale, stage] <br>
-where N is the name of the parameter,<br>
-op is a String defining the operator,<br>
-val is a Float64 for the parameter value,<br>
-unit is a String to allow for non-MHz unit parameters,<br>
-scale is a Float64 for multiplying the derivatives by altering the influence on the steps (0.0 for frozen),<br>
-and lastly stage is an Integer for which diagonalization stage this operator goes into.
+```
+N = [op, val, unit, scale, stage]
+````
+where ``N``` is the name of the parameter,<br>
+``op``` is a String defining the operator,<br>
+``val``` is a Float64 for the parameter value,<br>
+``unit``` is a String to allow for non-MHz unit parameters,<br>
+``scale``` is a Float64 for multiplying the derivatives by altering the influence on the steps (0.0 for frozen),<br>
+and lastly ``stage``` is an Integer for which diagonalization stage this operator goes into.
 
 Summed operators can be handled in one of two constructions: <br>
-N = [[op1, op2, op3], [val1, val2, val3], unit, scale, stage] <br>
+``N = [[op1, op2, op3], [val1, val2, val3]``, unit, scale, stage] <br>
 or <br>
-N = [[op1, val1, unit, scale, stage], <br>
-     [op2, val2, unit2, scale2, stage2], <br>
-     [op3, val3, unit3, scale3, stage3] ]<br>
+``N = [[op1, val1, unit, scale, stage],`` <br>
+``     [op2, val2, unit2, scale2, stage2],`` <br>
+``     [op3, val3, unit3, scale3, stage3] ]``<br>
 These will be equivalent and added to the Hamiltonian as: <br>
-val1\*op1 + val1\*val2\*op2 + val1\*val3*op3 <br>
-Thus val2,val3,... are scale factors for the subsequent operators relative to the first operator.
+``val1\*op1 + val1\*val2\*op2 + val1\*val3*op3``` <br>
+Thus ``val2,val3,...`` are scale factors for the subsequent operators relative to the first operator.
 In the second construction, the later sets of units, scales, and stages are not read by the program.
 Julia prefers the first construction but Sophie prefers the second.
 

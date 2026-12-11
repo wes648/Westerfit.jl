@@ -230,11 +230,31 @@ function triangleprint(mat,nams;io=stdout,d=4,col=5)
    io ≠ stdout ? println(io,"\n\n") : nothing
    #io ≠ stdout ? close(io) : nothing
 end
-
 function triangleprint(mat;io=stdout,d=4,col=5)
    nams = getproperty.(htrunc, :nam)
    triangleprint(mat,nams,io,d,col)
 end
+
+pform(p,e) = round(p, digits=Int(3-ceil(log10(e))))
+eform(e) = round(Int,e*10^(3-ceil(log10(e))))
+function journ_formprint(io, ℋ::Vector{Term}, unc, prjct)
+   perm, out = unc_arrange(ℋ,unc,prjct)
+   println(io, "\n Journal formatted values\n")
+   for i ∈ 1:length(perm)
+      if abs(out[i,1]) < abs(out[i,2])
+         println(io, lpad(ℋ[perm[i]].nam,12),": ", lpad(round(out[i,1],sigdigits=3),16),
+            "(UNDETERMINED)")
+      elseif !iszero(ℋ[perm[i]].scl) && perm[i] ∉ prjct && abs(out[i,1]) > abs(out[i,2])
+         mcnt =  @sprintf("%0.4f", out[i,3])
+         println(io, lpad(ℋ[perm[i]].nam,12),": ", lpad(pform(out[i,1],out[i,2]),25),
+            "(", eform(out[i,2]),")")
+      elseif !iszero(ℋ[perm[i]].scl) &&  perm[i] ∉ prjct
+         println(io, lpad(ℋ[perm[i]].nam,12),": ", lpad(out[i,1],14),"(FROZEN BY CODE)")
+      else
+         println(io, lpad(ℋ[perm[i]].nam,12),": ", lpad(round(out[i,1],sigdigits=6),23),"(fixed)")
+      end # if
+   end # for
+end # func
 
 function output_final(molnam::String,ℋ,unc,corr, prjct, lnjct, rms, wrms, χ2, endp)
    io = open(molnam*".out", "a")
@@ -246,6 +266,7 @@ function output_final(molnam::String,ℋ,unc,corr, prjct, lnjct, rms, wrms, χ2,
    # final pameters unc, millicent
    ham_final_print(io, ℋ, unc, prjct)
    # Journal formater
+   journ_formprint(io, ℋ, unc, prjct)
    # correlation matrix
    triangleprint(corr, getproperty.(ℋ[1:end .!= prjct], :nam), io=io)
    # apology
@@ -268,6 +289,7 @@ function output_final2(molnam::String,ℋ,unc,corr, prjct, lnjct, rms, wrms, χ2
    # final pameters unc, millicent
    ham_final_print(io, ℋ, unc, prjct)
    # Journal formater
+   journ_formprint(io, ℋ, unc, prjct)
    # correlation matrix
    triangleprint(corr, getproperty.(ℋ[1:end .!= prjct], :nam), io=io)
    # apology
