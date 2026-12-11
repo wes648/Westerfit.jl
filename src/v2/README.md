@@ -247,10 +247,10 @@ and val is the value of the parameter.
 The experimental transitions should be included in the molnam.lne file.
 This uses a comma delimited format in the following structure:
 ```
-Ju, Nu, Kau, Kcu, mu, Jl, Nl, Kal, Kcl, ml, freq, unc
+Ju, Nu, Kau, Kcu, vtu, σu, Jl, Nl, Kal, Kcl, vtl, σl, freq, unc
 ```
 $J$ is the total angular momentum (called $F$ for cases with nuclear spin) and $N$ is the angular momentum of the molecular frame.
-$K_a$ and $K_c$ are the traditional assymetric top state labels and $m$ is the free rotor quantum number.
+$K_a$ and $K_c$ are the traditional assymetric top state labels, $vt$ is the torsional quantum number, and $\sigma$ is the torsional symmetry group.
 The u and l labels denote the upper and lower states respectively.
 Lastly, freq is the experimental frequency and unc is the uncertainty in the line position which is used for weighting in the Levenberg-Marquadt routine.
 Make sure that Ju, Jl, freq, and unc are all floating point numbers (include a decimal point) and all the rest are integers.

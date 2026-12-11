@@ -1,25 +1,26 @@
 ## REMAINING FOR v2
 # DEV TO DO LIST: 10 Dec 2026
-- [ ] Tor Helper
--- Identify which sigma IDs map to which torsional symmetries
--- Show contributions from each top to arb vt states?
--- Solve each 1 top ham?
-- [ ] Explicit Equivalent Rotors
+- [ ] Tor Helper<br>
+-- Identify which sigma IDs map to which torsional symmetries<br>
+-- Show contributions from each top to arb vt states?<br>
+-- Solve each 1 top ham?<br>
+- [ ] Explicit Equivalent Rotors<br>
 -- Will save lots of computational time
-- [ ] Fix dogleg and/or merge with LBMQ
+- [ ] Fix dogleg
+  -[ ] merge with LBMQ?
 - [ ] Fix geodesic accelerator
-- [ ] Blends treatment
--- sort line list
--- find not unique lines
--- calculate intensities for said lines
--- temp replace freqs with int weighted averages
+- [ ] Blends treatment<br>
+-- sort line list<br>
+-- find not unique lines<br>
+-- calculate intensities for said lines<br>
+-- temp replace freqs with int weighted averages<br>
 -- update weights each step
 - [x] Journal formatter
 - [ ] rebuild old assigners
- - [ ] expect
- - [ ] expect + k
- - [x] ram36
- - [ ] Expect-Expect-Overlap
+  - [ ] expect
+  - [ ] expect + k
+  - [x] ram36
+  - [ ] Expect-Expect-Overlap
 - [ ] try ASD again
 - [ ] clean up derivative calculator (10-15% gc time)
 - [ ] clean up Hamiltonian (5% gc time)
