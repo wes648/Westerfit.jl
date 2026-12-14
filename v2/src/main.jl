@@ -78,7 +78,8 @@ function westerfit(molnam::String, info, ctrl::Controls, ℋ::Vector{Term}, μs=
    lins, qns = linereader(ctrl, molnam)
 #   jmax_bac = ctrl.Jmax
 #   setproperty!(ctrl,:Jmax, maximum(qns[:,[1;4]]) )
-   LM = true
+   ℋ = kicker(ctrl.kick,ℋ)
+   LM = false
    if LM
       ℋ, omc, χ2, cfrqs, wvs = opt_calc(molnam, ctrl, ℋ, lins)
    else

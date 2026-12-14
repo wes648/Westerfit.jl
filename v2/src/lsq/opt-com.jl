@@ -33,7 +33,7 @@ function χ2calc(wvs::Eigs,lins::Lines, lnjct)#::Float64
                         wvs.rst.vals[lins.inds[i,5],lins.inds[i,6]+1]
    end
    omc = lins.frqs - cfreqs
-   χ2 = sand(Diagonal(lins.wght[1:end .!= lnjct]).^2, omc[1:end .!= lnjct])
+   χ2 = 0.5*sand(Diagonal(lins.wght[1:end .!= lnjct]).^2, omc[1:end .!= lnjct])
    return χ2, omc, cfreqs
 end
 function rmscalc(omc::Vector{Float64}, ℋ, prjct::Vector{Int}, lnjct::Vector{Int}, χ2::Float64)
@@ -43,7 +43,7 @@ function rmscalc(omc::Vector{Float64}, ℋ, prjct::Vector{Int}, lnjct::Vector{In
       @warn "Negative degrees of freedom. time to die"
    end
    rms = √(sum(abs2, omc)/dof)
-   return rms, √(χ2/dof)
+   return rms, √(2*χ2/dof)
 end
 
 function correl(H,wrms)
@@ -79,6 +79,15 @@ function stepsizechecker(δ,ℋ,prjct)
    return √out
 end
 
+function kicker(kick::Float64,ℋ::Vector{Term})
+   if !iszero(kick)
+      @inbounds for i ∈ eachindex(ℋ)
+         ℋ[i].val *= 1 + kick*(2rand()-1)*1e-6
+      end
+   end
+   return ℋ
+end
+
 function accept_print(counter,wrms,rms,δ,ℋ,prjct,θ,ρ)
    printstyled(" accepted step: ", lpad(counter,4), color=:green)
    println(" wrms = ", lpad(round(wrms, digits=5),5), ", rms (MHz) = ", lpad(round(rms,digits=5),3))         
@@ -96,7 +105,7 @@ end
 
 
 function fincheck(ctrl,βf,λlm,check,counter,ℋ,prjct,grad,wrms)
-   ϵ0 = 0.1E-8 #rms change threshold
+   ϵ0 = 0.1E-6 #rms change threshold
    ϵ1 = 0.1E-5 #step size threshold
    ϵ2 = 0.1E-3 #gradient threshold
    if (wrms ≤ ctrl.goal)#&&(counter > 1)

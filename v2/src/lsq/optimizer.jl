@@ -124,7 +124,7 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
       end
       δ = trust_region(δ,ℋ,prjct,Δ)
       θ = !iszero(counter) ? min(round(angle(δ,oδ),digits=3), 0.9999) : 0.0
-      approx = taylor_approx(δ,omc,J,H, prjct,lrjt)
+      approx = 2.0*taylor_approx(δ,omc,J,H, prjct,lrjt)
 
       ℋ = update_prm(ℋ,δ,prjct)
       # @show δ
@@ -134,11 +134,6 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
 #      @show (χ2 - nχ2)
 #      @show approx
       Wm = Diagonal(lins.wght)
-      #@show ρde = approx+χ2
-      #@show x2t = sum(abs2, (Wm*omc + J*δ))
-      #@show nχ2
-      #@show ρde / nχ2
-      #@show x2t / nχ2
       ρdn = (χ2 - nχ2) / approx #(χ2 - approx)
       check = □rt(abs(nχ2 - χ2)/χ2)
 

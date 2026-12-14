@@ -21,7 +21,7 @@ function damp_update(D,J)::Diagonal{Float64,Vector{Float64}}
    for i ∈ 1:size(D,1)
       out[i,i] = max(min(1e16, norm(J[:,i]) ), 1e-3)
    end # for 
-   return D*out
+   return D*out ./ size(J,1)
 end
 
 function grad_step(J,D,g)::Vector{Float64}
@@ -61,14 +61,17 @@ function dogleg_scaled(Ds, J, grad, Hess, Δ,λ)::Vector{Float64}
    δgn = hess_step(Hess, D, grad_scl,λ)
 #   @show norm(inv(D)*δgn)
    if norm(δgn) ≤ Δ
-      printstyled("hess step!\n",color=:cyan)
+      printstyled("hess step!\n",color=:purple)
       return inv(D) * δgn
    else
+      @show norm(δgn)
+      @show norm(inv(D)*δgn)
       δsd = grad_step(J,D,grad)
 #      @show norm(inv(D)*δsd)
       if norm(δsd) > Δ
          printstyled("grad step!\n",color=:cyan)
-         @show norm((Δ/norm(δsd)) .* δsd)
+         @show norm(δsd)
+         @show norm((Δ/norm(inv(D)*δsd)) .* inv(D)*δsd)
          return (Δ/norm(inv(D)*δsd)) .* inv(D)*δsd
       else # norm(δgn) > Δ && norm(δsd) ≤ Δ
          τ = τdl_calc(Δ, δsd, δgn)
@@ -183,7 +186,7 @@ function opt_calc_dl(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines
       converged, how = conv_tr(ϵs, counter,wrms,check,δ,ℋ,prjct, J'*γ,Δ)
    end # converged loop
    opt_finalize2(molnam,ℋ,H,prjct,lrjt, rms, wrms, χ2, how)
-   return ℋ, γ, χ2, cfq
+   return ℋ, γ, χ2, cfq, wvs
 end
 
 function opt_finalize2(molnam,ℋ,H,prjct, lnjct, rms, wrms, χ2, how::Vector{Int})

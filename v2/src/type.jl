@@ -19,6 +19,7 @@
    λlm0::Float64 = 0.00
 #   turducken::Int = 1
    trueHess::Bool = true
+   kick::Float64 = 0.0
    maxiter::Int = 60
    BOLD::Int = 0
    REJECT::Float64 = 10.0

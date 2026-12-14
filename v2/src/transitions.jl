@@ -159,3 +159,41 @@ function tracalc(ctrl,Ops,wvs)
    inds = inds[perm,:]
    return frqs, inds
 end
+
+### BLENDS
+function nonunique2(x::AbstractArray{T}) where T
+    xs = sort(x)
+    duplicatedvector = T[]
+    for i=2:length(xs)
+        if (isequal(xs[i],xs[i-1]) && (length(duplicatedvector)==0 || !isequal(duplicatedvector[end], xs[i])))
+            push!(duplicatedvector,xs[i])
+        end
+    end
+    duplicatedvector
+end
+function repeated_inds(x::Vector{Float64},p::Vector{Int})::Vector{Vector{Int}}
+   out = Vector{Vector{Int}}[]
+   for i ∈ p
+      push!(findall(==(x[p[i]]), x))
+   end
+   return out
+end
+function blend_indexer(freqs::Vector{Float64})::Vector{Vector{Int}}
+   return repeated_indx(freqs,nonunique2(freqs))
+end 
+function blend_weighter!(cfreqs,ints,binds)
+   for i ∈ inds
+      cfreqs[i] .= dot(cfreqs[i], ints[i]) / length(i)
+   end
+   return cfreqs
+end
+# sort list
+# find non-unique
+# find index of each for each non-unique freq -> blinds (blend indexes)
+# blinds = repeated_indx(lins.frqs,nonunique2(lins.frqs))
+# determine unique jσ pairs for blinds    jsσs = jlister(lins.inds[blinds])
+# send full list to intensity calculator
+# store blints (blend ints)
+# for each freq: calc int weight average freq, replace calc freq with iwa freq
+# recalc blints every accepted step
+# recalc iwa freq each H eval
