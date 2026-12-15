@@ -1,38 +1,12 @@
 
 function taylor_approx(δ::Vector{Float64},omc::Vector{Float64},
                        J::Matrix{Float64},H::Matrix{Float64},prjct,lnjct)::Float64
-   Jt = @view J[1:length(omc) .!= lnjct, 1:size(H,1) .!= prjct]
-   Ht = @view H[1:size(H,1) .!= prjct, 1:size(H,1) .!= prjct]
-   omct = @view omc[1:length(omc) .!= lnjct]
+   lperm = findall(x->x∉lnjct, 1:length(omc))
+   pperm = findall(x->x∉prjct, 1:size(H,1))
+   Jt = @view J[lperm, pperm]
+   Ht = @view H[pperm, pperm]
+   omct = @view omc[lperm]
    return (δ' * -Jt' * omct) + 0.5*sand(Ht,δ)
-end
-
-function prm_rjct(H)::Vector{Int}
-   # if hessian diagonal element is too small, temporarily remove from H & J
-#   perm = zeros(Int,1)
-#   dH = diag(H)
-#   @inbounds for i ∈ eachindex(dH)
-#      if abs(dH[i]) < 1e-3 # TOL
-#         @warn "hey julia this Hessian tol should be controllable value"
-#         perm = vcat(perm,i)
-#      end # if
-#   end # for
-#   return perm
-   return [0]
-end
-
-function lin_rjct(J,W,omc)::Vector{Int}
-   # if omc/W > THRESH, temporarily remove from J & W & omc
-#   perm = zeros(Int,1)
-#   check = (omc ./ W).^2
-#   @inbounds for i ∈ eachindex(check)
-#      if check[i] > 1e5
-#         @warn "hey julia this line tol should be controllable value"
-#         perm = vcat(perm,i)
-#      end
-#   end
-#   return perm
-   return [0]
 end
 
 function hess_trunc(H,λ,prjct)
@@ -48,21 +22,25 @@ function hess_trunc(H,λ,prjct)
          break
       end
    end
-   return cholesky!(A), λ
+   return cholesky!(A)#, λ
 end
-function grad_trunc(J,W,omc)
-   perm = lin_rjct(J,W,omc)
-   rjct = 1:length(omc) .!= perm
+function grad_trunc(tol,J,W,omc)
+   perm = lin_rjct(tol,J,W,omc)
+   #@show perm
+   rjct = findall(x-> x∉perm, 1:length(omc))
+   #@show size(J[rjct,:])
+   #@show size(Diagonal(W[rjct]))
+   #@show size(omc[rjct])
    grad = J[rjct,:]' * Diagonal(W[rjct]) * omc[rjct]
    return grad, perm
 end
 
-function newt_step(β,λ,Δ,H,J,w,omc)
+function newt_step(β,λ,Δ,H,J,w,omc,tol)
    prjt = prm_rjct(H)
-   grad, lrjt = grad_trunc(J[:, 1:end .!=prjt], w, omc)
-   A, λ = hess_trunc(H,λ, prjt)
+   grad, lrjt = grad_trunc(tol,J[:, 1:end .!=prjt], w, omc)
+   A = hess_trunc(H,λ, prjt)
    β = ldiv!(A, -grad)
-   return β,λ, prjt, lrjt
+   return β, prjt, lrjt
 end
 
 function update_prm(ℋ::Vector{Term},δ::Vector{Float64},prjct::Vector{Int})::Vector{Term}
@@ -101,7 +79,6 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
    rms,wrms = rmscalc(omc, ℋ, prjct, lrjt, χ2)
    println("Intitial wrms = ", wrms)
    counter = 0
-   GEO = false
    BOLDTEMP = ctrl.BOLD
    Δ = ctrl.Δlm0 # 3e3 #
    μlm = ctrl.λlm0 #1e-6 #
@@ -110,18 +87,17 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
 
       λ = wrms > 1e3 ? μlm : λgen(μlm, wrms)
 #      λ = μlm
-      δ,λ,prjct,lrjt = newt_step(δ,λ,Δ,H,J, lins.wght, omc)
-      if GEO
-         #dderiv = sum(J * δ * δ' * J',dims=2)
-         A, = hess_trunc(H,λ, prjct)
-         dderiv = sum(J * δ * δ' * J',dims=2)[:]
-         dderiv = J' * Diagonal(lins.wght) * dderiv
-         δ2 = -0.5 .* (A \ dderiv)
-         if abs(norm(δ2)/norm(δ)) > 0.5
-            δ2 .*= 0.25*abs(norm(δ)/norm(δ2))
-         end
-         δ += δ2
-      end
+      δ, prjct,lrjt = newt_step(δ,λ,Δ,H,J, lins.wght, omc,ctrl.linetol)
+#      if ctrl.GEO && wrms < 2e2
+#         dderiv = sum(J * δ * δ' * J',dims=2)[:]
+#         #dderiv = J' * dderiv
+#         δ2, _,_ = newt_step(δ,λ,Δ,H,J, lins.wght, dderiv,ctrl.linetol)#-0.5 .* (A \ dderiv)
+#         δ2 *= 0.5
+#         if abs(norm(δ2)/norm(δ)) > 0.5
+#            δ2 .*= 0.25*abs(norm(δ)/norm(δ2))
+#         end
+#         δ += δ2
+#      end
       δ = trust_region(δ,ℋ,prjct,Δ)
       θ = !iszero(counter) ? min(round(angle(δ,oδ),digits=3), 0.9999) : 0.0
       approx = 2.0*taylor_approx(δ,omc,J,H, prjct,lrjt)
@@ -140,7 +116,7 @@ function opt_calc(molnam::String,ctrl::Controls,ℋ::Vector{Term},lins::Lines)
       if (ctrl.BOLD == 0) || wrms > 5e2
          stepcheck = (( nχ2 < χ2 )&&( ρdn >1e-5))
       else
-         if (( nχ2 < χ2 )&&( ρdn >1e-5)) 
+         if (( nχ2 < χ2 )&&( ρdn > 1e-5)) 
             stepcheck = true
             BOLDTEMP = min(ctrl.BOLD, BOLDTEMP+1)
          elseif nχ2*(1-θ)^BOLDTEMP < 0.2*lχ2

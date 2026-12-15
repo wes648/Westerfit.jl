@@ -1,6 +1,6 @@
 ## Minimum v2
 # DEV TO DO LIST: 10 Dec 2026
-- [ ] TT/TPsi length bug
+- [?] TT/TPsi length bug runs: runs fine but i didn't touch it?
 - [x] 3 stage equiv bug
 - [ ] document all operators & bindings
 - [ ] Tor Helper<br>
@@ -8,7 +8,6 @@
   - [ ] Show contributions from each top to arb vt states?<br>
   - [ ] Solve each 1 top ham?<br>
 - [x] implement parameter kicker
-- [ ] Fix geodesic accelerator
 - [ ] Blends treatment<br>
   - [x] sort line list<br>
   - [x] find not unique lines<br>
@@ -19,7 +18,7 @@
 - [ ] rebuild old assigners
   - [x] ram36
   - [ ] Expect-Expect-Overlap
-- [ ] temp line rejector
+- [x] temp line rejector
 
 # TEST TO DO LIST
 - [ ] bigger methyl acetate data set
@@ -41,6 +40,7 @@
 - [ ] clean up Hamiltonian (5% gc time)
 - [ ] Explore julia app builders
 - [ ] temp parameter freezer
+- [ ] Fix geodesic accelerator
 
 # Later Tests
 - [ ] 3 top molecule

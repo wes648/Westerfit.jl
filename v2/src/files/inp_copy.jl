@@ -63,7 +63,7 @@ function op2strng(O::Vector)::String
       end
       out *= op2strng(O[end])*"]"
    end
-   return out
+   return rpad(out*",",25)
 end
 function val2strng(T::Term,udict)::String
    if isone(length(T.ops))
@@ -75,7 +75,7 @@ function val2strng(T::Term,udict)::String
       end
       out *= "]"
    end
-   return out
+   return lpad(out,25)
 end
 
 function inp_ham_print(io,ℋ)
@@ -84,8 +84,9 @@ function inp_ham_print(io,ℋ)
    println(io, "#Nam = [Func, val, unit, scale, stage]")
    println(io, "# α β γ δ Δ ϵ η λ Λ μ ϕ Φ σ ω")
    for i ∈ sortperm(getproperty.(ℋ, :nam))
-      println(io, rpad("\""*ℋ[i].nam*"\"",12), "= [",op2strng(ℋ[i].ops),", ",
-         val2strng(ℋ[i], udict),", \"", ℋ[i].unit,"\", ", ℋ[i].scl,", ", ℋ[i].stg,"]")
+      println(io, rpad("\""*ℋ[i].nam*"\"",12), "= [",op2strng(ℋ[i].ops),
+         val2strng(ℋ[i], udict),", ", lpad("\""*ℋ[i].unit,5), "\", ",
+         lpad(ℋ[i].scl,5),", ", lpad(ℋ[i].stg,4),"]")
    end
 end
 

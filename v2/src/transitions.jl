@@ -140,6 +140,43 @@ function μσbσk_stage(ctrl,Ops, kT,Q, ϕb,σb, ϕk,σk, wvs)
    return outis[filt,:], outfs[filt,:]
 end
 
+function μσbσk_stage_sub(ctrl,Ops, jbjk, kT,Q, ϕb,σb, ϕk,σk, wvs)
+   mΔj = 1
+   ints = spzeros(size(wvs.rst.vals,1), size(wvs.rst.vals,1))
+   #jbjk = jbjklister(0.5*isodd(ctrl.S), ctrl.Jmax,mΔj, σb==σk)
+   for i ∈ 1:size(jbjk,1)
+      ψb = Psi(RPsi(jbjk[i,1],ctrl.S), ϕb, σb)
+      ψk = Psi(RPsi(jbjk[i,2],ctrl.S), ϕk, σb)
+      ints = μ_proc!(ctrl,ints,Ops,ψb,σb,ψk,σk,wvs)
+   end
+   outfs = zeros(Float64, nnz(ints),3)
+   outis = zeros(Int, nnz(ints),4)
+   rinds, cinds, vints = findnz(ints)
+   for i ∈ 1:nnz(ints)
+      r = rinds[i]
+      c = cinds[i]
+      ν = wvs.rst.vals[r,σb] - wvs.rst.vals[c,σk]
+      if ctrl.frq_rng[2] > ν*1e-3 > ctrl.frq_rng[1]
+         outfs[i,1] = ν
+         outfs[i,2] = vints[i]*thermeff(ν,wvs.rst.vals[c,σk], kT,Q)
+         outfs[i,3] = wvs.rst.vals[c,σk]/csl
+         outis[i,:] = [r σb c σk]
+      elseif ctrl.frq_rng[2] > -ν*1e-3 > ctrl.frq_rng[1]
+         outfs[i,1] = -ν
+         outfs[i,2] = vints[i]*thermeff(-ν,wvs.rst.vals[r,σb], kT,Q)
+         outfs[i,3] = wvs.rst.vals[r,σb]/csl
+         outis[i,:] = [c σk r σb]
+      else
+      end
+   end
+   filt = findall(!iszero, outfs[:,1])
+   outis = outis[filt,:] 
+   outfs = outfs[filt,:]
+   filt = findall(x -> abs(x)>ctrl.INTthres, outfs[:,2])
+   return outis[filt,:], outfs[filt,:]
+end
+
+
 function tracalc(ctrl,Ops,wvs)
    inds = zeros(Int, 0,4)
    σs = σgen(ctrl.NFOLD)

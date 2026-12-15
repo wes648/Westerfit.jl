@@ -33,7 +33,8 @@ function χ2calc(wvs::Eigs,lins::Lines, lnjct)#::Float64
                         wvs.rst.vals[lins.inds[i,5],lins.inds[i,6]+1]
    end
    omc = lins.frqs - cfreqs
-   χ2 = 0.5*sand(Diagonal(lins.wght[1:end .!= lnjct]).^2, omc[1:end .!= lnjct])
+   lperm = findall(x->x∉lnjct, 1:length(omc))
+   χ2 = 0.5*sand(Diagonal(lins.wght[lperm]).^2, omc[lperm])
    return χ2, omc, cfreqs
 end
 function rmscalc(omc::Vector{Float64}, ℋ, prjct::Vector{Int}, lnjct::Vector{Int}, χ2::Float64)
@@ -86,6 +87,38 @@ function kicker(kick::Float64,ℋ::Vector{Term})
       end
    end
    return ℋ
+end
+
+function prm_rjct(H)::Vector{Int}
+   # if hessian diagonal element is too small, temporarily remove from H & J
+#   perm = zeros(Int,1)
+#   dH = diag(H)
+#   @inbounds for i ∈ eachindex(dH)
+#      if abs(dH[i]) < 1e-3 # TOL
+#         @warn "hey julia this Hessian tol should be controllable value"
+#         perm = vcat(perm,i)
+#      end # if
+#   end # for
+#   return perm
+   return [0]
+end
+
+function lin_rjct(tol,J,W,omc)::Vector{Int}
+   # if omc/W > THRESH, temporarily remove from J & W & omc
+   if !iszero(tol)
+      perm = zeros(Int,1)
+      #@show tol
+      check = (omc ./ W).^2
+      @inbounds for i ∈ eachindex(check)
+         if check[i] > tol
+            #@warn "hey julia this line tol should be controllable value"
+            perm = vcat(perm,i)
+         end
+      end
+      return perm
+   else
+      return [0]
+   end
 end
 
 function accept_print(counter,wrms,rms,δ,ℋ,prjct,θ,ρ)

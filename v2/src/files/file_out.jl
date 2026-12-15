@@ -147,11 +147,11 @@ function sum_print(io, iter, ℋ,δ, prjct, lnjct, rms, wrms, χ2)
    println(io, "wrms = ", round(wrms, digits=5), ", rms = ", round(rms,digits=5), " MHz\n")
    println(io, "Rejected Lines = ", length(lnjct)-1)
    if !iszero(length(lnjct)-1)
-      println(io, lnjct)
+      println(io, lnjct[2:end])
    end
    println(io, "Temporarily frozen parameters = ", length(prjct)-1)
    if !iszero(prjct)
-      println(io, getproperty.(ℋ[prjct] :nam))
+      println(io, getproperty.(ℋ[prjct[2:end]] :nam))
    end
    println(io, "\nCurrent Parameter values:")
    ham_print(io,ℋ,δ, prjct)

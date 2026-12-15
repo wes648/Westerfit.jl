@@ -20,11 +20,13 @@
 #   turducken::Int = 1
    trueHess::Bool = true
    kick::Float64 = 0.0
+   linetol::Float64 = 1e4
    maxiter::Int = 60
    BOLD::Int = 0
    REJECT::Float64 = 10.0
    goal::Float64 = 1.0
-   overwrite::Bool = true 
+   overwrite::Bool = true
+#   GEO::Bool = false 
 end
 
 struct OpFunc{S<:AbPsi}
