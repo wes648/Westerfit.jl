@@ -174,7 +174,7 @@ end
 function repeated_inds(x::Vector{Float64},p::Vector{Int})::Vector{Vector{Int}}
    out = Vector{Vector{Int}}[]
    for i ∈ p
-      push!(findall(==(x[p[i]]), x))
+      push!(out, findall(==(x[p[i]]), x))
    end
    return out
 end
@@ -187,13 +187,21 @@ function blend_weighter!(cfreqs,ints,binds)
    end
    return cfreqs
 end
+function blind_lister(blinds, linds)
+   out = Int[]
+   for i ∈ blinds
+      push!(out, jlister(linds[i]))
+   end
+   return out
+end
+
 # sort list
-# find non-unique
-# find index of each for each non-unique freq -> blinds (blend indexes)
-# blinds = repeated_indx(lins.frqs,nonunique2(lins.frqs))
-# determine unique jσ pairs for blinds    jsσs = jlister(lins.inds[blinds])
+# find non-unique -- ✓
+# find index of each for each non-unique freq -> blinds (blend indexes) -- ✓
+# blinds = repeated_indx(lins.frqs,nonunique2(lins.frqs)) -- ✓
+# determine unique jσ pairs for blinds    jsσs = jlister(lins.inds[blinds]) -- ✓
 # send full list to intensity calculator
 # store blints (blend ints)
-# for each freq: calc int weight average freq, replace calc freq with iwa freq
+# for each freq: calc int weight average freq, replace calc freq with iwa freq -- ✓
 # recalc blints every accepted step
 # recalc iwa freq each H eval

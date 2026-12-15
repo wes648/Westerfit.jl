@@ -50,7 +50,7 @@ const kb::Float64 = (k_B/h * 1e-6).val # MHz / K
 BLAS.set_num_threads(Int(0.5*Sys.CPU_THREADS))
 #@show Threads.nthreads()
 @warn "FUCK FUCK FUCK Ψ LENGTH IS MESSED UP. IT NEEDS TO KNOW ABOUT STAGES. FUCK ONE STAGE"
-@warn "Something is fucky with equiv tops in 3 stage. It's related to the topid checker...."
+#@warn "Something is fucky with equiv tops in 3 stage. It's related to the topid checker...."
 
 if NUMTYPE <: Complex
    @warn "You have engaged C₁ mode. God have mercy on your soul & your runtimes"
@@ -79,7 +79,7 @@ function westerfit(molnam::String, info, ctrl::Controls, ℋ::Vector{Term}, μs=
 #   jmax_bac = ctrl.Jmax
 #   setproperty!(ctrl,:Jmax, maximum(qns[:,[1;4]]) )
    ℋ = kicker(ctrl.kick,ℋ)
-   LM = false
+   LM = true
    if LM
       ℋ, omc, χ2, cfrqs, wvs = opt_calc(molnam, ctrl, ℋ, lins)
    else

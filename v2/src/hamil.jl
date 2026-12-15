@@ -60,11 +60,17 @@ function enact_1t(O::Op,ψ::TPsi)::SparseMatrixCSC{NUMTYPE,Int}
 #   droptol!(out,1e-11)
    return out
 end
-function enact_1t(T::Term, ψ::TPsi)::SparseMatrixCSC{NUMTYPE,Int}
-   out = enact_1t(T.ops[1], ψ)
-   @inbounds for i ∈ 2:T.l
-      out += enact_1t(T.ops[1], ψ)
+function enact_1t(T::Term, ψ::TPsi, topid::Int)::SparseMatrixCSC{NUMTYPE,Int}
+   if T.ops[1].tf[1].q==topid
+      out = enact_1t(T.ops[1], ψ)
+   else
+      out = spzeros(ψ.l,ψ.l)
    end
+   @inbounds for i ∈ 2:T.l
+      if T.ops[i].tf[1].q==topid
+         out += enact_1t(T.ops[i], ψ)
+      end # if
+   end # for
    return T.val .*out #droptol!(T.val .*out, 1e-11)
 end
 
@@ -94,9 +100,9 @@ function one_topproc(wvs::Eigs,ops,ϕ::TPsi,topid::Int,σid::Int,dmc::Int)::Eigs
    Hmat = spzeros(dmc,dmc)
    for i ∈ eachindex(ops)
       op = ops[i]
-      if (op.stg == stage)&&(op.ops[1].tf[1].q == topid)
+      if (op.stg == stage)#&&(op.ops[1].tf[1].q == topid)
          #ϕ = ψ.tps[op.tf[1].q]
-         Hmat += enact_1t(op, ϕ)
+         Hmat += enact_1t(op, ϕ, topid)
 #      elseif (op.stg == stage)&&(op.ops[1].tf[1].q == topid) adjust to see if topid exists in system
       else
       end # stage if
